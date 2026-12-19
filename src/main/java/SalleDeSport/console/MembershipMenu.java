@@ -1,6 +1,5 @@
 package SalleDeSport.console;
 
-
 public class DesignPatternMenu implements Menu {
 
     private final ConsoleIO io;
@@ -140,4 +139,3 @@ public class DesignPatternMenu implements Menu {
         printer.quote(facade.calculatePrice(MembershipType.PREMIUM, TimePeriod.OFF_PEAK));
     }
 }
-
