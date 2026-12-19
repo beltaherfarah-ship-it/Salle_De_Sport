@@ -1,6 +1,9 @@
 package SalleDeSport.console;
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> test
 public class TablePrinter {
 
     private final ConsoleIO io;
@@ -101,3 +104,7 @@ public class TablePrinter {
         return text.length() <= max ? text : text.substring(0, max - 1) + ".";
     }
 }
+<<<<<<< HEAD
+=======
+
+>>>>>>> test
