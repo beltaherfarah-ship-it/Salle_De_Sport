@@ -1,14 +1,9 @@
 package SalleDeSport.console;
 
+
 import java.util.List;
 
-public class MainMenu {
-}
 
-/**
- * Main menu of the application. It knows nothing about the submenus except the
- * {@link Menu} interface (Dependency Inversion + Open/Closed).
- */
 public class MainMenu implements Menu {
 
     private final MenuRunner runner;
