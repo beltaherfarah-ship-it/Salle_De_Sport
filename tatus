@@ -1,0 +1,47 @@
+[1mdiff --cc .idea/misc.xml[m
+[1mindex 4878ef2,d61b968..0000000[m
+[1m--- a/.idea/misc.xml[m
+[1m+++ b/.idea/misc.xml[m
+[36m@@@ -8,7 -8,7 +8,11 @@@[m
+        </list>[m
+      </option>[m
+    </component>[m
+[32m++<<<<<<< HEAD[m
+[32m +  <component name="ProjectRootManager" version="2" languageLevel="JDK_25" default="true" project-jdk-name="openjdk-25" project-jdk-type="JavaSDK">[m
+[32m++=======[m
+[32m+   <component name="ProjectRootManager" version="2" languageLevel="JDK_21" default="true" project-jdk-name="ms-21" project-jdk-type="JavaSDK">[m
+[32m++>>>>>>> bc74a56a6c2157fb5282b9fab83ea39e7762c0b1[m
+      <output url="file://$PROJECT_DIR$/out" />[m
+    </component>[m
+  </project>[m
+[1mdiff --cc src/main/java/SalleDeSport/console/InputCloseException.java[m
+[1mindex 5ed5e09,ed8f01a..0000000[m
+[1m--- a/src/main/java/SalleDeSport/console/InputCloseException.java[m
+[1m+++ b/src/main/java/SalleDeSport/console/InputCloseException.java[m
+[36m@@@ -1,7 -1,7 +1,13 @@@[m
+  package SalleDeSport.console;[m
+  [m
+  public class InputCloseException extends RuntimeException {[m
+[32m++<<<<<<< HEAD[m
+[32m +  public InputCloseException(String message) {[m
+[32m +    super(message);[m
+[32m +  }[m
+[32m++=======[m
+[32m+     public InputCloseException(String message) {[m
+[32m+         super(message);[m
+[32m+     }[m
+[32m++>>>>>>> bc74a56a6c2157fb5282b9fab83ea39e7762c0b1[m
+  }[m
+[1mdiff --git a/.idea/vcs.xml b/.idea/vcs.xml[m
+[1mdeleted file mode 100644[m
+[1mindex 94a25f7..0000000[m
+[1m--- a/.idea/vcs.xml[m
+[1m+++ /dev/null[m
+[36m@@ -1,6 +0,0 @@[m
+[31m-<?xml version="1.0" encoding="UTF-8"?>[m
+[31m-<project version="4">[m
+[31m-  <component name="VcsDirectoryMappings">[m
+[31m-    <mapping directory="$PROJECT_DIR$" vcs="Git" />[m
+[31m-  </component>[m
+[31m-</project>[m
+\ No newline at end of file[m
