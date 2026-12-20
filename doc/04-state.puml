@@ -1,0 +1,55 @@
+@startuml 04-state
+title Design Pattern 4 - State (comportement)
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Reservation <<Context>> {
+  -state : ReservationState
+  +confirm(when : LocalDateTime)
+  +cancel(when : LocalDateTime)
+  +occupiesPlace() : boolean
+  +getStatus() : ReservationStatus
+}
+interface ReservationState <<State>> {
+  +getStatus() : ReservationStatus
+  +confirm() : ReservationState
+  +cancel() : ReservationState
+  +occupiesPlace() : boolean
+}
+class PendingState <<ConcreteState>> {
+  confirm() -> ConfirmedState
+  cancel() -> CancelledState
+  occupiesPlace() = false
+}
+class ConfirmedState <<ConcreteState>> {
+  confirm() -> InvalidStateTransitionException
+  cancel() -> CancelledState
+  occupiesPlace() = true
+}
+class CancelledState <<ConcreteState>> {
+  confirm() -> InvalidStateTransitionException
+  cancel() -> InvalidStateTransitionException
+  occupiesPlace() = false
+}
+class ReservationStates <<utility>> {
+  +{static} of(status : ReservationStatus) : ReservationState
+}
+class ReservationService {
+  +confirm(id) : capacite -1
+  +cancel(id) : capacite +1 si CONFIRMED
+}
+
+Reservation *--> "1" ReservationState
+PendingState ..|> ReservationState
+ConfirmedState ..|> ReservationState
+CancelledState ..|> ReservationState
+Reservation ..> ReservationStates : chargement depuis la BD
+ReservationService --> Reservation
+
+note right of Reservation
+  public void confirm(LocalDateTime when) {
+      state = state.confirm();   // delegation
+      updatedAt = when;
+  }
+end note
+@enduml

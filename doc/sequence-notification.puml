@@ -1,0 +1,31 @@
+@startuml sequence-notification
+title Sequence - Systeme de notification (Observer)
+autonumber
+participant "ReservationService\n(ou MemberService / CourseService)" as Service
+participant "NotificationCenter\n(sujet)" as Center
+participant EmailNotificationObserver as Email
+participant SmsNotificationObserver as Sms
+participant InternalNotificationObserver as Internal
+participant NotificationMessageFormatter as Formatter
+participant "NotificationRecorder\n(SqliteNotificationRepository)" as Recorder
+database SQLite
+
+note over Service : l'operation metier a reussi\n(sinon aucune notification)
+Service -> Center : publish(GymEvent RESERVATION_CANCELLED)
+loop pour chaque observateur abonne
+  Center -> Email : update(event)
+  Email -> Formatter : format(event)
+  Email -> Email : affiche "[EMAIL -> adresse] ..." (simulation)
+  Email -> Recorder : record(Notification EMAIL)
+  Recorder -> SQLite : INSERT INTO notifications
+  Center -> Sms : update(event)
+  Sms -> Formatter : format(event)
+  Sms -> Sms : tronque a 160 caracteres
+  Sms -> Recorder : record(Notification SMS)
+  Recorder -> SQLite : INSERT INTO notifications
+  Center -> Internal : update(event)
+  Internal -> Recorder : record(Notification INTERNAL)
+  Recorder -> SQLite : INSERT INTO notifications
+end
+note over Center : si un observateur leve une exception,\nun avertissement est affiche et\nles autres sont quand meme notifies
+@enduml

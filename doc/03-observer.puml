@@ -1,0 +1,62 @@
+@startuml 03-observer
+title Design Pattern 3 - Observer (comportement)
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface EventPublisher {
+  +publish(event : GymEvent)
+}
+interface ObserverRegistry {
+  +subscribe(o : NotificationObserver)
+  +unsubscribe(o : NotificationObserver)
+  +getObservers() : List<NotificationObserver>
+}
+class NotificationCenter <<Subject>> {
+  -observers : List<NotificationObserver>
+  +publish(event : GymEvent)
+  +subscribe(o) / unsubscribe(o)
+}
+interface NotificationObserver <<Observer>> {
+  +getChannel() : NotificationChannel
+  +update(event : GymEvent)
+}
+class EmailNotificationObserver <<ConcreteObserver>>
+class SmsNotificationObserver <<ConcreteObserver>>
+class InternalNotificationObserver <<ConcreteObserver>>
+class NotificationMessageFormatter {
+  +format(event : GymEvent) : String
+}
+interface NotificationRecorder {
+  +record(n : Notification) : Notification
+}
+class SqliteNotificationRepository
+class GymEvent <<record>> {
+  type : NotificationEvent
+  memberId, memberName, email, phone, details
+}
+class MemberService
+class ReservationService
+class CourseService
+class NotificationService {
+  +enable(channel) / disable(channel)
+}
+
+NotificationCenter ..|> EventPublisher
+NotificationCenter ..|> ObserverRegistry
+NotificationCenter o--> "*" NotificationObserver
+EmailNotificationObserver ..|> NotificationObserver
+SmsNotificationObserver ..|> NotificationObserver
+InternalNotificationObserver ..|> NotificationObserver
+EmailNotificationObserver --> NotificationMessageFormatter
+SmsNotificationObserver --> NotificationMessageFormatter
+InternalNotificationObserver --> NotificationMessageFormatter
+EmailNotificationObserver --> NotificationRecorder
+SmsNotificationObserver --> NotificationRecorder
+InternalNotificationObserver --> NotificationRecorder
+SqliteNotificationRepository ..|> NotificationRecorder
+MemberService --> EventPublisher : MEMBER_REGISTERED
+ReservationService --> EventPublisher : RESERVATION_CONFIRMED\nRESERVATION_CANCELLED
+CourseService --> EventPublisher : COURSE_SCHEDULE_CHANGED
+NotificationService --> ObserverRegistry
+EventPublisher ..> GymEvent
+@enduml

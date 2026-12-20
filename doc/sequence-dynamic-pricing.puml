@@ -1,0 +1,32 @@
+@startuml sequence-dynamic-pricing
+title Sequence - Tarification dynamique (Strategy)
+autonumber
+actor Utilisateur
+participant PricingMenu
+participant GymFacade
+participant MemberService
+participant CourseService
+participant "PricingService\n(contexte)" as Pricing
+participant PeakHoursPolicy
+participant "PricingStrategy\n(ex: PremiumPricingStrategy)" as Strategy
+participant OffPeakAdjustment
+
+Utilisateur -> PricingMenu : memberId, courseId
+PricingMenu -> GymFacade : calculatePriceForMember(memberId, courseId)
+GymFacade -> MemberService : findById(memberId)
+MemberService --> GymFacade : member (type = PREMIUM)
+GymFacade -> CourseService : findById(courseId)
+CourseService --> GymFacade : course (debut 12:30)
+GymFacade -> Pricing : quoteForCourse(PREMIUM, course)
+Pricing -> PeakHoursPolicy : periodOf(12:30)
+PeakHoursPolicy --> Pricing : OFF_PEAK
+Pricing -> Pricing : strategyFor(PREMIUM)\n(selection dynamique dans la Map)
+Pricing -> Strategy : calculate(OFF_PEAK)
+Strategy -> Strategy : base 10.00 EUR\n+20% premium = 12.00 EUR
+Strategy -> OffPeakAdjustment : apply(12.00, OFF_PEAK, config)
+OffPeakAdjustment --> Strategy : 9.60 EUR (-20%)
+Strategy --> Pricing : PriceQuote(9.60, explication)
+Pricing --> GymFacade : PriceQuote
+GymFacade --> PricingMenu : PriceQuote
+PricingMenu --> Utilisateur : strategie utilisee + etapes du calcul
+@enduml

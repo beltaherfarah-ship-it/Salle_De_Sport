@@ -1,0 +1,55 @@
+@startuml sequence-reservation
+title Sequence - Reservation d'un cours (GymFacade.bookCourse)
+autonumber
+actor Utilisateur
+participant ReservationMenu
+participant GymFacade
+participant ReservationService
+participant "MembershipChecker\n(MembershipService)" as Checker
+participant PricingService
+participant Reservation
+participant "PendingState" as Pending
+participant "ReservationRepository\n(SqliteReservationRepository)" as Repo
+participant NotificationCenter as Center
+database SQLite
+
+Utilisateur -> ReservationMenu : memberId, courseId
+ReservationMenu -> GymFacade : bookCourse(memberId, courseId)
+GymFacade -> PricingService : quoteForCourse(type, course)
+GymFacade -> ReservationService : create(memberId, courseId)
+ReservationService -> Checker : checkCanBook(member)
+alt membre suspendu / abonnement expire
+  Checker --> ReservationMenu : InvalidMembershipException
+end
+ReservationService -> ReservationService : cours passe ? cours complet ?
+ReservationService -> Repo : existsActive(memberId, courseId)
+alt doublon
+  ReservationService --> ReservationMenu : DuplicateEntityException
+end
+ReservationService -> PricingService : quoteForCourse(type, course)
+PricingService --> ReservationService : PriceQuote (Strategy)
+ReservationService -> Reservation ** : new Reservation(...) [PENDING]
+ReservationService -> Repo : save(reservation)
+Repo -> SQLite : INSERT INTO reservations
+ReservationService --> GymFacade : reservation PENDING
+
+GymFacade -> ReservationService : confirm(reservationId)
+ReservationService -> Reservation : confirm(now)
+Reservation -> Pending : confirm()
+Pending --> Reservation : ConfirmedState
+ReservationService -> Checker : checkCanBook(member)
+ReservationService -> Repo : updateStatusAndCapacity(reservation, -1)
+group Transaction (commit ou rollback)
+  Repo -> SQLite : UPDATE courses SET available_places = available_places - 1\nWHERE available_places - 1 >= 0
+  alt 0 ligne modifiee (cours complet)
+    Repo -> SQLite : ROLLBACK
+    Repo --> ReservationMenu : BusinessRuleException (aucune notification)
+  end
+  Repo -> SQLite : UPDATE reservations SET status = 'CONFIRMED'
+  Repo -> SQLite : COMMIT
+end
+ReservationService -> Center : publish(RESERVATION_CONFIRMED)
+ReservationService --> GymFacade : reservation CONFIRMED
+GymFacade --> ReservationMenu : BookingResult
+ReservationMenu --> Utilisateur : [OK] + detail du prix
+@enduml

@@ -1,0 +1,389 @@
+@startuml class-diagram
+title Gym Management System - Diagramme de classes complet
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+hide empty members
+left to right direction
+
+' ======================= ENUMS =======================
+package com.gym.enums {
+  enum MembershipType {
+    STUDENT
+    STANDARD
+    PREMIUM
+  }
+  enum MemberStatus {
+    ACTIVE
+    SUSPENDED
+    INACTIVE
+  }
+  enum ReservationStatus {
+    PENDING
+    CONFIRMED
+    CANCELLED
+    +isActive() : boolean
+  }
+  enum TimePeriod {
+    PEAK
+    OFF_PEAK
+  }
+  enum NotificationChannel {
+    EMAIL
+    SMS
+    INTERNAL
+  }
+  enum NotificationEvent {
+    MEMBER_REGISTERED
+    RESERVATION_CONFIRMED
+    RESERVATION_CANCELLED
+    COURSE_SCHEDULE_CHANGED
+  }
+}
+
+' ======================= INTERFACES =======================
+package com.gym.interfaces {
+  interface Membership {
+    +getType() : MembershipType
+    +getName() : String
+    +getDescription() : String
+    +getMonthlyPrice() : double
+    +getDurationMonths() : int
+    +getBenefits() : List<String>
+    +getConditions() : List<String>
+    +getTotalPrice() : double
+  }
+  interface ConnectionProvider {
+    +getConnection() : Connection
+  }
+  interface EventPublisher {
+    +publish(event : GymEvent)
+  }
+  interface ObserverRegistry {
+    +subscribe(o : NotificationObserver)
+    +unsubscribe(o : NotificationObserver)
+    +getObservers() : List<NotificationObserver>
+  }
+  interface NotificationRecorder {
+    +record(n : Notification) : Notification
+  }
+  interface NotificationHistoryReader {
+    +findAll() : List<Notification>
+    +findByMemberId(id : int) : List<Notification>
+  }
+  interface MembershipChecker {
+    +checkCanBook(member : Member)
+  }
+  interface "Validator<T>" as Validator {
+    +validate(target : T) : List<String>
+    +validateOrThrow(target : T)
+  }
+}
+
+' ======================= MODEL =======================
+package com.gym.model {
+  class Member {
+    -id : int
+    -firstName : String
+    -lastName : String
+    -email : String
+    -phone : String
+    -membershipType : MembershipType
+    -registrationDate : LocalDate
+    -status : MemberStatus
+    +getFullName() : String
+    +isActive() : boolean
+    +copy() : Member
+  }
+  class Course {
+    -id : int
+    -name : String
+    -description : String
+    -coach : String
+    -date : LocalDate
+    -startTime : LocalTime
+    -endTime : LocalTime
+    -maxCapacity : int
+    -availablePlaces : int
+    +hasAvailablePlaces() : boolean
+    +getBookedPlaces() : int
+    +overlaps(other : Course) : boolean
+    +changeCapacity(newMax : int)
+    +reschedule(date, start, end)
+  }
+  class Reservation <<State context>> {
+    -id : int
+    -memberId : int
+    -courseId : int
+    -price : double
+    -timePeriod : TimePeriod
+    -createdAt : LocalDateTime
+    -updatedAt : LocalDateTime
+    -state : ReservationState
+    +confirm(when : LocalDateTime)
+    +cancel(when : LocalDateTime)
+    +occupiesPlace() : boolean
+    +getStatus() : ReservationStatus
+  }
+  class MembershipSubscription {
+    -id : int
+    -memberId : int
+    -type : MembershipType
+    -description : String
+    -monthlyPrice : double
+    -durationMonths : int
+    -benefits : List<String>
+    -startDate : LocalDate
+    -endDate : LocalDate
+    -active : boolean
+    +{static} of(m : Membership, memberId : int, start : LocalDate) : MembershipSubscription
+    +isValidOn(date : LocalDate) : boolean
+  }
+  abstract class AbstractMembership {
+    -type, name, description
+    -monthlyPrice : double
+    -durationMonths : int
+    -benefits, conditions : List<String>
+  }
+  class StudentMembership
+  class StandardMembership
+  class PremiumMembership
+  class "Notification <<record>>" as Notification
+  class "GymEvent <<record>>" as GymEvent {
+    type : NotificationEvent
+    memberId : Integer
+    memberName, email, phone, details : String
+    occurredAt : LocalDateTime
+    +{static} forMember(...) : GymEvent
+  }
+  class "PriceQuote <<record>>" as PriceQuote {
+    membershipType : MembershipType
+    period : TimePeriod
+    basePrice : double
+    finalPrice : double
+    explanation : List<String>
+    strategyName : String
+  }
+  class "ReservationDetails <<record>>" as ReservationDetails
+}
+
+' ======================= FACTORY METHOD =======================
+package com.gym.factory {
+  abstract class MembershipFactory <<Creator>> {
+    #pricingConfig : PricingConfig
+    +{abstract} createMembership() : Membership
+    +{abstract} getType() : MembershipType
+  }
+  class StudentMembershipFactory
+  class StandardMembershipFactory
+  class PremiumMembershipFactory {
+    +createBasicMembership() : Membership
+  }
+  class MembershipFactoryProvider {
+    -factories : Map<MembershipType, MembershipFactory>
+    +forType(type) : MembershipFactory
+    +all() : List<MembershipFactory>
+  }
+}
+
+' ======================= DECORATOR =======================
+package com.gym.decorator {
+  abstract class MembershipDecorator {
+    -wrapped : Membership
+    -extraMonthlyFee : double
+    #{abstract} addedBenefit() : String
+  }
+  class PersonalCoachingDecorator
+  class SpaAccessDecorator
+  class NutritionPlanDecorator
+}
+
+' ======================= STRATEGY =======================
+package com.gym.strategy {
+  interface PricingStrategy {
+    +getMembershipType() : MembershipType
+    +calculate(period : TimePeriod) : PriceQuote
+  }
+  class StudentPricingStrategy
+  class StandardPricingStrategy
+  class PremiumPricingStrategy
+  class OffPeakAdjustment <<utility>>
+}
+
+' ======================= STATE =======================
+package com.gym.state {
+  interface ReservationState {
+    +getStatus() : ReservationStatus
+    +confirm() : ReservationState
+    +cancel() : ReservationState
+    +occupiesPlace() : boolean
+  }
+  class PendingState
+  class ConfirmedState
+  class CancelledState
+  class ReservationStates <<utility>> {
+    +{static} of(status) : ReservationState
+  }
+}
+
+' ======================= OBSERVER =======================
+package com.gym.observer {
+  interface NotificationObserver {
+    +getChannel() : NotificationChannel
+    +update(event : GymEvent)
+  }
+  class NotificationCenter <<Subject>> {
+    -observers : List<NotificationObserver>
+    +publish(event : GymEvent)
+  }
+  class EmailNotificationObserver
+  class SmsNotificationObserver
+  class InternalNotificationObserver
+  class NotificationMessageFormatter {
+    +format(event : GymEvent) : String
+  }
+}
+
+' ======================= REPOSITORY / DATABASE =======================
+package com.gym.repository {
+  interface MemberRepository
+  interface MembershipRepository {
+    +subscribe(s) : MembershipSubscription
+  }
+  interface CourseRepository
+  interface ReservationRepository {
+    +updateStatusAndCapacity(r : Reservation, placesDelta : int)
+  }
+  interface NotificationRepository
+  class SqliteMemberRepository
+  class SqliteMembershipRepository
+  class SqliteCourseRepository
+  class SqliteReservationRepository
+  class SqliteNotificationRepository
+}
+package com.gym.database {
+  class DatabaseConnection
+  class DatabaseInitializer {
+    +initialize(loadSampleData : boolean) : boolean
+  }
+  class SqlExecutor {
+    +query(...) / queryOne(...)
+    +update(...) / insert(...)
+    +inTransaction(work) : T
+  }
+}
+
+' ======================= SERVICES / FACADE =======================
+package com.gym.service {
+  class MemberService
+  class MembershipService
+  class CourseService
+  class ReservationService
+  class PricingService <<Strategy context>>
+  class NotificationService
+  class MemberValidator
+  class CourseValidator
+  class PeakHoursPolicy
+}
+package com.gym.facade {
+  class GymFacade {
+    +registerMember(...) : RegistrationResult
+    +changeMembership(...) : MembershipSubscription
+    +bookCourse(memberId, courseId) : BookingResult
+    +cancelReservation(id) : Reservation
+    +calculatePrice(type, period) : PriceQuote
+    +calculatePriceForMember(memberId, courseId) : PriceQuote
+  }
+  class "RegistrationResult <<record>>" as RegistrationResult
+  class "BookingResult <<record>>" as BookingResult
+}
+package com.gym.util {
+  class "PricingConfig <<record>>" as PricingConfig
+  class Money
+  class DateTimeUtils
+  class "TimeRange <<record>>" as TimeRange
+}
+
+' ======================= RELATIONS =======================
+AbstractMembership ..|> Membership
+StudentMembership --|> AbstractMembership
+StandardMembership --|> AbstractMembership
+PremiumMembership --|> AbstractMembership
+MembershipDecorator ..|> Membership
+MembershipDecorator o--> "1" Membership : wrapped
+PersonalCoachingDecorator --|> MembershipDecorator
+SpaAccessDecorator --|> MembershipDecorator
+NutritionPlanDecorator --|> MembershipDecorator
+
+StudentMembershipFactory --|> MembershipFactory
+StandardMembershipFactory --|> MembershipFactory
+PremiumMembershipFactory --|> MembershipFactory
+StudentMembershipFactory ..> StudentMembership : <<create>>
+StandardMembershipFactory ..> StandardMembership : <<create>>
+PremiumMembershipFactory ..> PremiumMembership : <<create>>
+PremiumMembershipFactory ..> PersonalCoachingDecorator : <<create>>
+PremiumMembershipFactory ..> SpaAccessDecorator : <<create>>
+MembershipFactoryProvider o--> MembershipFactory
+
+StudentPricingStrategy ..|> PricingStrategy
+StandardPricingStrategy ..|> PricingStrategy
+PremiumPricingStrategy ..|> PricingStrategy
+PricingStrategy ..> PriceQuote
+
+PendingState ..|> ReservationState
+ConfirmedState ..|> ReservationState
+CancelledState ..|> ReservationState
+Reservation *--> "1" ReservationState : state
+
+NotificationCenter ..|> EventPublisher
+NotificationCenter ..|> ObserverRegistry
+NotificationCenter o--> "*" NotificationObserver
+EmailNotificationObserver ..|> NotificationObserver
+SmsNotificationObserver ..|> NotificationObserver
+InternalNotificationObserver ..|> NotificationObserver
+EmailNotificationObserver --> NotificationRecorder
+EmailNotificationObserver --> NotificationMessageFormatter
+
+NotificationRepository --|> NotificationRecorder
+NotificationRepository --|> NotificationHistoryReader
+SqliteMemberRepository ..|> MemberRepository
+SqliteMembershipRepository ..|> MembershipRepository
+SqliteCourseRepository ..|> CourseRepository
+SqliteReservationRepository ..|> ReservationRepository
+SqliteNotificationRepository ..|> NotificationRepository
+SqliteMemberRepository --> SqlExecutor
+SqliteReservationRepository --> SqlExecutor
+SqlExecutor --> ConnectionProvider
+DatabaseConnection ..|> ConnectionProvider
+DatabaseInitializer --> ConnectionProvider
+
+MemberValidator ..|> Validator
+CourseValidator ..|> Validator
+MembershipService ..|> MembershipChecker
+
+MemberService --> MemberRepository
+MemberService --> ReservationRepository
+MemberService --> Validator
+MemberService --> EventPublisher
+MembershipService --> MembershipFactoryProvider
+MembershipService --> MembershipRepository
+MembershipService ..> NutritionPlanDecorator : <<create>>
+CourseService --> CourseRepository
+CourseService --> EventPublisher
+ReservationService --> ReservationRepository
+ReservationService --> MembershipChecker
+ReservationService --> PricingService
+ReservationService --> EventPublisher
+PricingService o--> "3" PricingStrategy
+PricingService --> PeakHoursPolicy
+NotificationService --> ObserverRegistry
+NotificationService --> NotificationHistoryReader
+
+GymFacade --> MemberService
+GymFacade --> MembershipService
+GymFacade --> CourseService
+GymFacade --> ReservationService
+GymFacade --> PricingService
+GymFacade ..> RegistrationResult
+GymFacade ..> BookingResult
+@enduml

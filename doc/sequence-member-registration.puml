@@ -1,0 +1,57 @@
+@startuml sequence-member-registration
+title Sequence - Inscription d'un membre (GymFacade.registerMember)
+autonumber
+actor Utilisateur
+participant MemberMenu
+participant GymFacade
+participant MembershipService
+participant "MembershipFactoryProvider" as Provider
+participant "PremiumMembershipFactory" as Factory
+participant MemberService
+participant MemberValidator
+participant "MemberRepository\n(SqliteMemberRepository)" as MemberRepo
+participant "NotificationCenter\n(EventPublisher)" as Center
+participant "MembershipRepository\n(SqliteMembershipRepository)" as MembershipRepo
+database SQLite
+
+Utilisateur -> MemberMenu : nom, email, telephone, type, option
+MemberMenu -> GymFacade : registerMember(first, last, email, phone, PREMIUM, nutritionPlan)
+GymFacade -> MembershipService : createMembership(PREMIUM, nutritionPlan)
+MembershipService -> Provider : forType(PREMIUM)
+Provider --> MembershipService : PremiumMembershipFactory
+MembershipService -> Factory : createMembership()
+Factory --> MembershipService : SpaAccessDecorator(PersonalCoachingDecorator(PremiumMembership))
+opt nutritionPlan
+  MembershipService -> MembershipService : new NutritionPlanDecorator(membership)
+end
+MembershipService --> GymFacade : Membership
+
+GymFacade -> MemberService : register(first, last, email, phone, PREMIUM)
+MemberService -> MemberService : normalize() (trim, email en minuscules)
+MemberService -> MemberValidator : validateOrThrow(member)
+alt donnees invalides
+  MemberValidator --> MemberMenu : ValidationException
+  MemberMenu --> Utilisateur : [ERROR] message (aucune notification)
+end
+MemberService -> MemberRepo : findByEmail(email)
+alt email deja utilise
+  MemberService --> MemberMenu : DuplicateEntityException
+end
+MemberService -> MemberRepo : save(member)
+MemberRepo -> SQLite : INSERT INTO members (PreparedStatement)
+MemberRepo --> MemberService : member (id genere)
+MemberService -> Center : publish(GymEvent MEMBER_REGISTERED)
+Center -> Center : update() de chaque observateur\n(Email, SMS, Interne)
+MemberService --> GymFacade : member
+
+GymFacade -> MembershipService : subscribe(memberId, membership)
+MembershipService -> MembershipRepo : subscribe(MembershipSubscription)
+group Transaction
+  MembershipRepo -> SQLite : UPDATE memberships SET active = 0
+  MembershipRepo -> SQLite : INSERT INTO memberships
+  MembershipRepo -> SQLite : UPDATE members SET membership_type
+end
+MembershipRepo --> GymFacade : subscription
+GymFacade --> MemberMenu : RegistrationResult
+MemberMenu --> Utilisateur : [OK] Member registered with ID ...
+@enduml

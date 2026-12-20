@@ -1,0 +1,52 @@
+@startuml 05-decorator
+title Design Pattern 5 - Decorator (structure)
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface Membership <<Component>> {
+  +getDescription() : String
+  +getMonthlyPrice() : double
+  +getBenefits() : List<String>
+  +getConditions() : List<String>
+  ...
+}
+class PremiumMembership <<ConcreteComponent>> {
+  60 EUR / mois, 4 avantages
+}
+class StandardMembership <<ConcreteComponent>>
+abstract class MembershipDecorator <<Decorator>> {
+  -wrapped : Membership
+  -extraMonthlyFee : double
+  #{abstract} addedBenefit() : String
+  +getMonthlyPrice() : wrapped + extraMonthlyFee
+  +getBenefits() : wrapped + addedBenefit()
+}
+class PersonalCoachingDecorator <<ConcreteDecorator>> {
+  +15 EUR : coaching personnel
+}
+class SpaAccessDecorator <<ConcreteDecorator>> {
+  +10 EUR : spa et sauna
+}
+class NutritionPlanDecorator <<ConcreteDecorator>> {
+  +8 EUR : plan nutritionnel
+  +getConditions() : + questionnaire sante
+}
+
+PremiumMembership ..|> Membership
+StandardMembership ..|> Membership
+MembershipDecorator ..|> Membership
+MembershipDecorator o--> "1" Membership : wrapped
+PersonalCoachingDecorator --|> MembershipDecorator
+SpaAccessDecorator --|> MembershipDecorator
+NutritionPlanDecorator --|> MembershipDecorator
+PremiumMembershipFactory ..> PersonalCoachingDecorator : <<create>>
+PremiumMembershipFactory ..> SpaAccessDecorator : <<create>>
+MembershipService ..> NutritionPlanDecorator : <<create>> (option)
+
+note bottom of MembershipDecorator
+  new NutritionPlanDecorator(
+     new SpaAccessDecorator(
+        new PersonalCoachingDecorator(new PremiumMembership(60), 15), 10), 8)
+  => 93 EUR / mois, 7 avantages ; PremiumMembership n'est jamais modifiee
+end note
+@enduml

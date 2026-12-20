@@ -1,0 +1,65 @@
+@startuml 02-strategy
+title Design Pattern 2 - Strategy (comportement)
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface PricingStrategy <<Strategy>> {
+  +getMembershipType() : MembershipType
+  +calculate(period : TimePeriod) : PriceQuote
+}
+class StudentPricingStrategy <<ConcreteStrategy>> {
+  -config : PricingConfig
+  base x (1 - 30%) puis -20% hors pointe
+}
+class StandardPricingStrategy <<ConcreteStrategy>> {
+  -config : PricingConfig
+  prix normal puis -20% hors pointe
+}
+class PremiumPricingStrategy <<ConcreteStrategy>> {
+  -config : PricingConfig
+  base x (1 + 20%) puis -20% hors pointe
+}
+class OffPeakAdjustment <<utility>> {
+  ~{static} apply(amount, period, config, explanation) : double
+}
+class PricingService <<Context>> {
+  -strategies : Map<MembershipType, PricingStrategy>
+  -peakHoursPolicy : PeakHoursPolicy
+  +quote(type, period) : PriceQuote
+  +quoteForCourse(type, course) : PriceQuote
+  +priceTable() : List<PriceQuote>
+}
+class PeakHoursPolicy {
+  +periodOf(startTime) : TimePeriod
+}
+class PricingConfig <<record>> {
+  baseSessionPrice, studentDiscountRate,
+  premiumSurchargeRate, offPeakDiscountRate,
+  peakHours (pricing.properties)
+}
+class PriceQuote <<record>> {
+  finalPrice : double
+  explanation : List<String>
+  strategyName : String
+}
+
+StudentPricingStrategy ..|> PricingStrategy
+StandardPricingStrategy ..|> PricingStrategy
+PremiumPricingStrategy ..|> PricingStrategy
+StudentPricingStrategy ..> OffPeakAdjustment
+StandardPricingStrategy ..> OffPeakAdjustment
+PremiumPricingStrategy ..> OffPeakAdjustment
+PricingService o--> "3" PricingStrategy
+PricingService --> PeakHoursPolicy
+PricingStrategy ..> PriceQuote : <<create>>
+StudentPricingStrategy --> PricingConfig
+PeakHoursPolicy --> PricingConfig
+ReservationService --> PricingService
+GymFacade --> PricingService
+
+note right of PricingService
+  Selection dynamique :
+  strategies.get(member.getMembershipType())
+  .calculate(peakHoursPolicy.periodOf(course.getStartTime()))
+end note
+@enduml

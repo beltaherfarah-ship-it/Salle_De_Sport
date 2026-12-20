@@ -1,0 +1,79 @@
+@startuml use-case-diagram
+title Gym Management System - Diagramme de cas d'utilisation
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Receptionniste /\nAdministrateur" as Admin
+actor "Systeme de\nnotification\n(simule)" as Notif <<system>>
+
+rectangle "Gym Management System (console)" {
+  package "Membres" {
+    usecase "Inscrire un membre" as UC1
+    usecase "Modifier un membre" as UC2
+    usecase "Supprimer un membre" as UC3
+    usecase "Rechercher un membre\n(ID, nom, email)" as UC4
+    usecase "Valider les donnees\n(email unique, format)" as UC5
+  }
+  package "Abonnements" {
+    usecase "Consulter les offres" as UC6
+    usecase "Creer un abonnement\n(Factory Method)" as UC7
+    usecase "Ajouter des avantages\n(Decorator)" as UC8
+    usecase "Changer / renouveler\nun abonnement" as UC9
+  }
+  package "Cours" {
+    usecase "Gerer les cours (CRUD)" as UC10
+    usecase "Affecter un coach" as UC11
+    usecase "Modifier le planning" as UC12
+    usecase "Afficher les places\ndisponibles" as UC13
+  }
+  package "Reservations" {
+    usecase "Reserver un cours" as UC14
+    usecase "Confirmer une reservation\n(State)" as UC15
+    usecase "Annuler une reservation\n(State)" as UC16
+    usecase "Consulter l'historique" as UC17
+    usecase "Verifier l'abonnement" as UC18
+  }
+  package "Tarification" {
+    usecase "Calculer un prix\n(Strategy)" as UC19
+    usecase "Afficher la grille\ntarifaire" as UC20
+  }
+  package "Notifications" {
+    usecase "Consulter l'historique\ndes notifications" as UC21
+    usecase "Activer / desactiver\nun canal" as UC22
+    usecase "Envoyer une notification\n(Observer)" as UC23
+  }
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC6
+Admin --> UC9
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+Admin --> UC19
+Admin --> UC20
+Admin --> UC21
+Admin --> UC22
+
+UC1 ..> UC5 : <<include>>
+UC2 ..> UC5 : <<include>>
+UC1 ..> UC7 : <<include>>
+UC7 <.. UC8 : <<extend>>
+UC14 ..> UC18 : <<include>>
+UC14 ..> UC19 : <<include>>
+UC14 ..> UC15 : <<include>>
+UC1 ..> UC23 : <<include>>
+UC15 ..> UC23 : <<include>>
+UC16 ..> UC23 : <<include>>
+UC12 ..> UC23 : <<include>>
+UC23 --> Notif
+@enduml

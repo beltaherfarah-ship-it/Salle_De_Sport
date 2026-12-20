@@ -1,0 +1,59 @@
+@startuml 01-factory-method
+title Design Pattern 1 - Factory Method (creation)
+skinparam classAttributeIconSize 0
+hide empty members
+
+interface Membership <<Product>> {
+  +getType() : MembershipType
+  +getMonthlyPrice() : double
+  +getBenefits() : List<String>
+  ...
+}
+abstract class AbstractMembership
+class StudentMembership <<ConcreteProduct>>
+class StandardMembership <<ConcreteProduct>>
+class PremiumMembership <<ConcreteProduct>>
+
+abstract class MembershipFactory <<Creator>> {
+  #pricingConfig : PricingConfig
+  +{abstract} createMembership() : Membership
+  +{abstract} getType() : MembershipType
+}
+class StudentMembershipFactory <<ConcreteCreator>> {
+  +createMembership() : Membership
+}
+class StandardMembershipFactory <<ConcreteCreator>> {
+  +createMembership() : Membership
+}
+class PremiumMembershipFactory <<ConcreteCreator>> {
+  +createMembership() : Membership
+  +createBasicMembership() : Membership
+}
+class MembershipFactoryProvider {
+  +forType(type) : MembershipFactory
+  +all() : List<MembershipFactory>
+}
+class MembershipService <<Client>> {
+  +createMembership(type, nutritionPlan) : Membership
+  +getCatalog() : List<Membership>
+}
+
+AbstractMembership ..|> Membership
+StudentMembership --|> AbstractMembership
+StandardMembership --|> AbstractMembership
+PremiumMembership --|> AbstractMembership
+StudentMembershipFactory --|> MembershipFactory
+StandardMembershipFactory --|> MembershipFactory
+PremiumMembershipFactory --|> MembershipFactory
+StudentMembershipFactory ..> StudentMembership : <<create>>
+StandardMembershipFactory ..> StandardMembership : <<create>>
+PremiumMembershipFactory ..> PremiumMembership : <<create>>\n(+ decorateurs)
+MembershipFactoryProvider o--> "3" MembershipFactory
+MembershipService --> MembershipFactoryProvider
+MembershipService ..> Membership : utilise uniquement\nl'interface
+
+note bottom of MembershipService
+  Membership m = factories.forType(type).createMembership();
+  Le client ne fait jamais "new StudentMembership(...)".
+end note
+@enduml

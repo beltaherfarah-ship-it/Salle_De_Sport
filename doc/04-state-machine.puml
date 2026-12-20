@@ -1,0 +1,10 @@
+@startuml 04-state-machine
+title Cycle de vie d'une reservation (State)
+[*] --> PENDING : create()
+PENDING --> CONFIRMED : confirm()\n[place disponible]\ncapacite -1
+PENDING --> CANCELLED : cancel()\ncapacite inchangee
+CONFIRMED --> CANCELLED : cancel()\ncapacite +1
+CONFIRMED --> CONFIRMED : confirm()\nREFUSE (exception)
+CANCELLED --> CANCELLED : confirm() / cancel()\nREFUSE (exception)
+CANCELLED --> [*]
+@enduml

@@ -1,0 +1,55 @@
+@startuml 06-facade
+title Design Pattern 6 - Facade (structure)
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "Clients (console)" {
+  class MemberMenu
+  class ReservationMenu
+  class PricingMenu
+  class MembershipMenu
+  class DesignPatternMenu
+}
+
+class GymFacade <<Facade>> {
+  +registerMember(first, last, email, phone, type, nutritionPlan) : RegistrationResult
+  +changeMembership(memberId, type, nutritionPlan) : MembershipSubscription
+  +bookCourse(memberId, courseId) : BookingResult
+  +cancelReservation(reservationId) : Reservation
+  +calculatePrice(type, period) : PriceQuote
+  +calculatePriceForMember(memberId, courseId) : PriceQuote
+}
+
+package "Sous-systeme (services)" {
+  class MemberService
+  class MembershipService
+  class CourseService
+  class ReservationService
+  class PricingService
+}
+class RegistrationResult <<record>>
+class BookingResult <<record>>
+
+MemberMenu --> GymFacade : registerMember()
+ReservationMenu --> GymFacade : bookCourse()\ncancelReservation()
+PricingMenu --> GymFacade : calculatePrice()
+MembershipMenu --> GymFacade : changeMembership()
+DesignPatternMenu --> GymFacade
+GymFacade --> MemberService
+GymFacade --> MembershipService
+GymFacade --> CourseService
+GymFacade --> ReservationService
+GymFacade --> PricingService
+GymFacade ..> RegistrationResult
+GymFacade ..> BookingResult
+
+note right of GymFacade
+  bookCourse() =
+   1. memberService.findById()
+   2. courseService.findById()
+   3. pricingService.quoteForCourse()
+   4. reservationService.create()
+   5. reservationService.confirm()
+  Le menu appelle UNE seule methode.
+end note
+@enduml
