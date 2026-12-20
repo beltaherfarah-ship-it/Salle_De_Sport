@@ -1,0 +1,87 @@
+@startuml architecture-diagram
+title Gym Management System - Architecture en couches
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "Point d'entree" {
+  [Main] as Main
+  [ApplicationContext\n(composition root / injection)] as Ctx
+}
+
+package "Presentation (com.gym.console)" #E8F4FD {
+  [MainMenu] as MainMenu
+  [MemberMenu / MembershipMenu / CourseMenu\nReservationMenu / PricingMenu\nNotificationMenu / DesignPatternMenu] as Menus
+  [ConsoleIO / MenuRunner / TablePrinter] as ConsoleUtils
+}
+
+package "Facade (com.gym.facade)" #FFF4E0 {
+  [GymFacade] as Facade
+}
+
+package "Metier (com.gym.service)" #E9F7EF {
+  [MemberService] as MemberSvc
+  [MembershipService] as MembershipSvc
+  [CourseService] as CourseSvc
+  [ReservationService] as ReservationSvc
+  [PricingService] as PricingSvc
+  [NotificationService] as NotifSvc
+  [MemberValidator / CourseValidator\nPeakHoursPolicy] as Validators
+}
+
+package "Patterns" #F4ECF7 {
+  [factory\n(Factory Method)] as Factory
+  [decorator\n(Decorator)] as Decorator
+  [strategy\n(Strategy)] as Strategy
+  [observer\n(Observer)] as Observer
+  [state\n(State)] as State
+}
+
+package "Domaine (model, enums, interfaces)" #FDEDEC {
+  [Member, Course, Reservation,\nMembershipSubscription, Notification...] as Model
+  [Interfaces: Membership, EventPublisher,\nObserverRegistry, MembershipChecker,\nConnectionProvider, Validator...] as Interfaces
+}
+
+package "Acces aux donnees (com.gym.repository / database)" #EAEDED {
+  [Interfaces Repository\n(MemberRepository...)] as RepoItf
+  [Implementations Sqlite*Repository] as RepoImpl
+  [SqlExecutor\n(PreparedStatement + transactions)] as Sql
+  [DatabaseConnection\nDatabaseInitializer] as Db
+}
+
+database "gym.db (SQLite)\nschema.sql + data.sql" as SQLite
+
+Main --> Ctx
+Ctx ..> MainMenu : cree
+MainMenu --> Menus
+Menus --> ConsoleUtils
+Menus --> Facade : workflows simplifies
+Menus --> MemberSvc : CRUD / recherches
+Menus --> CourseSvc
+Menus --> NotifSvc
+Facade --> MemberSvc
+Facade --> MembershipSvc
+Facade --> CourseSvc
+Facade --> ReservationSvc
+Facade --> PricingSvc
+MembershipSvc --> Factory
+MembershipSvc --> Decorator
+PricingSvc --> Strategy
+MemberSvc --> Observer : publish()
+ReservationSvc --> Observer : publish()
+CourseSvc --> Observer : publish()
+ReservationSvc --> State : via Reservation
+MemberSvc --> Validators
+CourseSvc --> Validators
+MemberSvc --> RepoItf
+MembershipSvc --> RepoItf
+CourseSvc --> RepoItf
+ReservationSvc --> RepoItf
+Observer --> RepoItf : historique
+RepoImpl ..|> RepoItf
+RepoImpl --> Sql
+Sql --> Db
+Db --> SQLite
+MemberSvc ..> Model
+RepoImpl ..> Model
+Factory ..> Interfaces
+@enduml
