@@ -1,9 +1,6 @@
 package SalleDeSport.console;
 
-<<<<<<< HEAD
 
-=======
->>>>>>> test
 public class TablePrinter {
 
     private final ConsoleIO io;
